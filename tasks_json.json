@@ -1,0 +1,608 @@
+{
+  "project": {
+    "name": "R² vs Adjusted R² Analysis Tool",
+    "version": "1.0.0",
+    "description": "Simple educational tool showing why Adjusted R² is better than regular R² when comparing models",
+    "language": "Python 3",
+    "environment": "WSL (Windows Subsystem for Linux)",
+    "working_directory": "/mnt/c/2025AIDEV/L8/R2-vs-Adjusted_R2",
+    "run_command": "python3 main.py",
+    "dependencies": ["numpy", "matplotlib"]
+  },
+  
+  "installation": {
+    "step_1": {
+      "description": "Open WSL terminal",
+      "command": "wsl",
+      "note": "If WSL is not installed, install from Microsoft Store first"
+    },
+    "step_2": {
+      "description": "Navigate to project folder",
+      "command": "cd /mnt/c/2025AIDEV/L8/R2-vs-Adjusted_R2"
+    },
+    "step_3": {
+      "description": "Install Python packages",
+      "command": "pip3 install numpy matplotlib",
+      "alternative": "pip3 install -r requirements.txt",
+      "note": "This installs the math and graphing libraries we need"
+    },
+    "step_4": {
+      "description": "Run the program",
+      "command": "python3 main.py",
+      "expected_time": "5-10 seconds",
+      "output": "Graph window + console results"
+    }
+  },
+
+  "tasks": [
+    {
+      "id": "T001",
+      "title": "Create Data Generation Functions",
+      "description": "Build functions that create fake data for our experiments",
+      "why_needed": "We need test data to prove our point about R² vs Adjusted R²",
+      "priority": "HIGH",
+      "estimated_hours": 2,
+      "file": "main.py (section 1)",
+      "dependencies": [],
+      
+      "what_to_build": [
+        {
+          "function_name": "generate_X_matrix()",
+          "simple_explanation": "Creates a table of random numbers (like a spreadsheet with rows and columns)",
+          "inputs": "How many rows, how many columns",
+          "outputs": "A table full of random numbers",
+          "example": "generate_X_matrix(1000, 50) → table with 1000 rows and 50 columns"
+        },
+        {
+          "function_name": "generate_beta_vector()",
+          "simple_explanation": "Creates the 'true' relationship between X and Y (the answer key)",
+          "inputs": "How many numbers needed",
+          "outputs": "A list of numbers between -2 and 2",
+          "example": "generate_beta_vector(50) → [1.2, -0.5, 0.8, ...]"
+        },
+        {
+          "function_name": "generate_epsilon()",
+          "simple_explanation": "Creates random noise/errors (like measurement errors in real life)",
+          "inputs": "How many numbers, how noisy",
+          "outputs": "A list of random errors",
+          "example": "generate_epsilon(1000, variance=2.0) → random errors with spread of 2.0"
+        },
+        {
+          "function_name": "generate_y()",
+          "simple_explanation": "Creates the Y values using formula: Y = X×β + noise",
+          "inputs": "X table, β numbers, noise",
+          "outputs": "The Y column we're trying to predict",
+          "formula": "Y = Xβ + ε"
+        },
+        {
+          "function_name": "add_correlated_features()",
+          "simple_explanation": "Adds USELESS columns that are just copies or combinations of existing columns",
+          "inputs": "Original table, how many useless columns to add",
+          "outputs": "Bigger table with useless columns added",
+          "example": "If original has X1, X2... add X1², X1×X2, etc. (they don't help predict Y!)"
+        }
+      ],
+      
+      "success_criteria": [
+        "Functions run without errors",
+        "Can create a 1000×50 table in under 1 second",
+        "Same random seed = same results every time",
+        "Output sizes are exactly what we asked for"
+      ],
+      
+      "testing": [
+        "Run: X = generate_X_matrix(100, 10) and check X.shape equals (100, 10)",
+        "Run twice with same seed - results should be identical",
+        "Generate Y and verify length matches X rows"
+      ]
+    },
+
+    {
+      "id": "T002",
+      "title": "Build the Math Engine (OLS Regression)",
+      "description": "Create functions that do linear regression from scratch (no sklearn)",
+      "why_needed": "We want to understand HOW regression works, not just use a black box",
+      "priority": "HIGH",
+      "estimated_hours": 3,
+      "file": "main.py (section 2)",
+      "dependencies": ["T001"],
+      
+      "what_to_build": [
+        {
+          "function_name": "compute_ols_coefficients()",
+          "simple_explanation": "Finds the best-fit line through the data points",
+          "math_formula": "β̂ = (X'X)⁻¹X'y",
+          "plain_english": "Find coefficients that minimize the distance between predictions and actual values",
+          "inputs": "X table, y values",
+          "outputs": "Best-fit coefficients",
+          "performance": "Should run in under 0.5 seconds for 1000×50 data"
+        },
+        {
+          "function_name": "predict()",
+          "simple_explanation": "Use the coefficients to make predictions",
+          "math_formula": "ŷ = Xβ̂",
+          "plain_english": "Multiply X by coefficients to get predicted Y",
+          "inputs": "X table, coefficients",
+          "outputs": "Predicted Y values"
+        },
+        {
+          "function_name": "compute_sst()",
+          "simple_explanation": "Measure total variability in the data",
+          "math_formula": "SST = Σ(y - ȳ)²",
+          "plain_english": "How much do the Y values spread out?",
+          "inputs": "y values",
+          "outputs": "A single number (total variance)"
+        },
+        {
+          "function_name": "compute_sse()",
+          "simple_explanation": "Measure how wrong our predictions are",
+          "math_formula": "SSE = Σ(y - ŷ)²",
+          "plain_english": "Sum of squared prediction errors",
+          "inputs": "True y, predicted y",
+          "outputs": "A single number (total error)"
+        },
+        {
+          "function_name": "compute_r_squared()",
+          "simple_explanation": "Calculate regular R² (the misleading one)",
+          "math_formula": "R² = 1 - SSE/SST",
+          "plain_english": "What percentage of variance does our model explain?",
+          "inputs": "True y, predicted y",
+          "outputs": "Number between 0 and 1 (higher = better fit)",
+          "interpretation": "0.85 means model explains 85% of variance"
+        },
+        {
+          "function_name": "compute_adjusted_r_squared()",
+          "simple_explanation": "Calculate Adjusted R² (the honest one)",
+          "math_formula": "Adj R² = 1 - ((1-R²)(n-1)/(n-p-1))",
+          "plain_english": "R² but with penalty for adding too many variables",
+          "inputs": "R², number of samples (n), number of features (p)",
+          "outputs": "Number (can even be negative if model is terrible)",
+          "why_better": "Goes DOWN when you add useless variables"
+        }
+      ],
+      
+      "success_criteria": [
+        "All functions run without errors",
+        "Results match sklearn (within 0.0001)",
+        "Fast performance: 1000×50 data processed in under 1 second total",
+        "Handles edge cases (perfect fit, no relationship)"
+      ],
+      
+      "performance_tips": [
+        "Use numpy matrix operations (fast)",
+        "Don't use loops (slow)",
+        "Add tiny regularization to prevent matrix errors"
+      ],
+      
+      "testing": [
+        "Create simple data where answer is known",
+        "Perfect fit (no noise) should give R² = 1.0",
+        "Random data should give R² near 0"
+      ]
+    },
+
+    {
+      "id": "T003",
+      "title": "Build the Experiment Runner",
+      "description": "Create the main loop that runs 20 experiments with different noise levels",
+      "why_needed": "We want to see how R² and Adjusted R² behave across many scenarios",
+      "priority": "HIGH",
+      "estimated_hours": 2,
+      "file": "main.py (section 3)",
+      "dependencies": ["T001", "T002"],
+      
+      "what_to_build": [
+        {
+          "function_name": "generate_epsilon_variances()",
+          "simple_explanation": "Create 20 different noise levels to test",
+          "inputs": "How many levels (20), min noise (0.1), max noise (10)",
+          "outputs": "List of 20 numbers: [0.1, 0.15, 0.23, ... 10.0]",
+          "method": "Space them out evenly on a log scale (so we test both low and high noise)"
+        },
+        {
+          "function_name": "run_single_experiment()",
+          "simple_explanation": "Run one complete test with a specific noise level",
+          "what_it_does": [
+            "1. Generate random noise with specified variance",
+            "2. Create Y data (Y = Xβ + noise)",
+            "3. Train model with 50 variables → get R²",
+            "4. Train model with 70 variables (50 + 20 useless) → get R² and Adjusted R²",
+            "5. Return all the results"
+          ],
+          "inputs": "Noise level, X data, coefficients",
+          "outputs": "Dictionary with variance, r2_base, r2_extended, adj_r2_extended",
+          "example_output": "{'variance': 2.5, 'r2_base': 0.82, 'r2_extended': 0.88, 'adj_r2_extended': 0.70}"
+        },
+        {
+          "function_name": "run_all_experiments()",
+          "simple_explanation": "Run all 20 experiments and collect results",
+          "what_it_does": [
+            "1. Print configuration (so user knows what's happening)",
+            "2. Create the base data (1000 samples, 50 features)",
+            "3. Add 20 useless features",
+            "4. Loop through 20 noise levels",
+            "5. Run experiment for each noise level",
+            "6. Show progress (Completed 5/20... 10/20... etc.)",
+            "7. Return all results in a list"
+          ],
+          "inputs": "All the settings (samples, features, etc.)",
+          "outputs": "List of 20 result dictionaries",
+          "performance_target": "Complete all 20 experiments in under 10 seconds"
+        }
+      ],
+      
+      "success_criteria": [
+        "Runs all 20 experiments without errors",
+        "Shows progress so user doesn't think it froze",
+        "Completes in under 10 seconds",
+        "Results make sense (R² decreases as noise increases)"
+      ],
+      
+      "user_experience": [
+        "Print clear messages: 'Generating data...'",
+        "Show progress: 'Completed 10/20 experiments'",
+        "Don't make user wait without knowing what's happening"
+      ]
+    },
+
+    {
+      "id": "T004",
+      "title": "Create the Graph",
+      "description": "Build a clear, beautiful graph showing all three curves",
+      "why_needed": "Visual proof is more convincing than numbers",
+      "priority": "MEDIUM",
+      "estimated_hours": 2,
+      "file": "main.py (section 4)",
+      "dependencies": ["T003"],
+      
+      "what_to_build": [
+        {
+          "function_name": "plot_results()",
+          "simple_explanation": "Create a graph with 3 colored lines showing the results",
+          "what_to_show": {
+            "blue_line": "R² with 50 variables (baseline)",
+            "green_line": "R² with 70 variables (misleading - looks better!)",
+            "red_line": "Adjusted R² with 70 variables (honest - shows it's actually worse)"
+          },
+          "graph_details": {
+            "x_axis": "Variance of Noise (how noisy the data is)",
+            "y_axis": "R² or Adjusted R² value (0 to 1)",
+            "title": "Impact of Adding Unnecessary Variables on R² vs Adjusted R²",
+            "legend": "Clear labels for each line",
+            "style": "Markers on points, grid lines for readability"
+          }
+        }
+      ],
+      
+      "design_requirements": [
+        "Easy to read (big font, clear colors)",
+        "Legend explains what each line means",
+        "Grid lines help read values",
+        "Save high-quality PNG (300 DPI)",
+        "X-axis uses log scale (because noise ranges from 0.1 to 10)"
+      ],
+      
+      "success_criteria": [
+        "Graph appears in window",
+        "PNG file saved to disk",
+        "All three lines clearly visible",
+        "Can immediately see: green > blue, red < green (the key insight!)"
+      ],
+      
+      "what_user_should_see": [
+        "Blue line: steady baseline",
+        "Green line: slightly above blue (R² artificially inflated)",
+        "Red line: significantly below green (Adjusted R² shows truth)",
+        "All lines slope down left-to-right (more noise = worse fit)"
+      ]
+    },
+
+    {
+      "id": "T005",
+      "title": "Print the Results Report",
+      "description": "Show clear summary statistics and insights",
+      "why_needed": "Users want numbers, not just graphs",
+      "priority": "MEDIUM",
+      "estimated_hours": 1,
+      "file": "main.py (section 5)",
+      "dependencies": ["T003"],
+      
+      "what_to_build": [
+        {
+          "function_name": "compute_summary_stats()",
+          "simple_explanation": "Calculate average values across all experiments",
+          "what_to_calculate": [
+            "Average R² for base model (50 variables)",
+            "Average R² for extended model (70 variables)",
+            "Average Adjusted R² for extended model",
+            "Percentage increase from base to extended R²",
+            "Percentage decrease from R² to Adjusted R²"
+          ],
+          "example": "If base R²=0.82, extended R²=0.88, that's +7.3% increase"
+        },
+        {
+          "function_name": "print_report()",
+          "simple_explanation": "Display results in a nice, readable format",
+          "format": [
+            "Header with title",
+            "Base model results",
+            "Extended model results",
+            "Key insights in plain English"
+          ]
+        }
+      ],
+      
+      "example_output": [
+        "======================================================================",
+        "EXPERIMENT RESULTS",
+        "======================================================================",
+        "",
+        "Base Model (50 variables):",
+        "  Average R²: 0.8234",
+        "",
+        "Extended Model (70 variables):",
+        "  Average R²:          0.8826 (+7.19%)",
+        "  Average Adjusted R²: 0.7015 (-20.52%)",
+        "",
+        "----------------------------------------------------------------------",
+        "KEY INSIGHTS:",
+        "----------------------------------------------------------------------",
+        "✓ Adding 20 unnecessary variables increased R² by 7.2%",
+        "✓ However, Adjusted R² decreased by 20.5%",
+        "✓ This proves Adjusted R² correctly penalizes useless variables!",
+        "======================================================================"
+      ],
+      
+      "success_criteria": [
+        "Report is easy to read",
+        "Numbers are formatted nicely (4 decimal places)",
+        "Insights are in plain English",
+        "Conclusion is crystal clear"
+      ]
+    },
+
+    {
+      "id": "T006",
+      "title": "Create main.py File",
+      "description": "Put everything together in one clean file",
+      "why_needed": "User should just type 'python3 main.py' and it works",
+      "priority": "HIGH",
+      "estimated_hours": 1,
+      "file": "main.py",
+      "dependencies": ["T001", "T002", "T003", "T004", "T005"],
+      
+      "file_structure": {
+        "section_1_imports": [
+          "import numpy as np",
+          "import matplotlib.pyplot as plt"
+        ],
+        "section_2_constants": [
+          "RANDOM_SEED = 42  # For reproducible results",
+          "N_SAMPLES = 1000  # Number of data points",
+          "N_FEATURES_BASE = 50  # Original features",
+          "N_FEATURES_ADDITIONAL = 20  # Useless features to add",
+          "N_LEVELS = 20  # Number of noise levels to test"
+        ],
+        "section_3_data_generation": "All T001 functions",
+        "section_4_ols_regression": "All T002 functions",
+        "section_5_experiment_runner": "All T003 functions",
+        "section_6_visualization": "All T004 functions",
+        "section_7_reporting": "All T005 functions",
+        "section_8_main_function": [
+          "def main():",
+          "    # 1. Run experiments",
+          "    results = run_all_experiments(...)",
+          "    # 2. Print report",
+          "    stats = compute_summary_stats(results)",
+          "    print_report(stats)",
+          "    # 3. Show graph",
+          "    plot_results(results)",
+          "",
+          "if __name__ == '__main__':",
+          "    main()"
+        ]
+      },
+      
+      "code_quality_requirements": [
+        "Add docstrings to every function (explain what it does)",
+        "Add comments for tricky math",
+        "Use clear variable names (not x, y, z... use meaningful names)",
+        "Keep functions short (under 30 lines each)",
+        "Group related functions together"
+      ],
+      
+      "success_criteria": [
+        "File runs with: python3 main.py",
+        "No errors or warnings",
+        "Completes in under 10 seconds",
+        "Produces graph and report",
+        "Code is readable (future you can understand it)"
+      ]
+    },
+
+    {
+      "id": "T007",
+      "title": "Create requirements.txt",
+      "description": "List all packages needed",
+      "why_needed": "Makes installation easy with one command",
+      "priority": "LOW",
+      "estimated_hours": 0.25,
+      "file": "requirements.txt",
+      "dependencies": [],
+      
+      "file_content": [
+        "numpy>=1.19.0",
+        "matplotlib>=3.3.0"
+      ],
+      
+      "how_to_use": "pip3 install -r requirements.txt"
+    },
+
+    {
+      "id": "T008",
+      "title": "Create README.md",
+      "description": "Write clear instructions for users",
+      "why_needed": "Users need to know how to run the tool",
+      "priority": "MEDIUM",
+      "estimated_hours": 1,
+      "file": "README.md",
+      "dependencies": ["T006"],
+      
+      "sections_to_include": [
+        {
+          "title": "What This Does",
+          "content": "Simple explanation of R² vs Adjusted R² problem"
+        },
+        {
+          "title": "Installation",
+          "content": "Step-by-step for WSL users"
+        },
+        {
+          "title": "How to Run",
+          "content": "Just: python3 main.py"
+        },
+        {
+          "title": "What You'll See",
+          "content": "Description of graph and output"
+        },
+        {
+          "title": "Understanding the Results",
+          "content": "How to interpret the three lines"
+        }
+      ],
+      
+      "writing_style": [
+        "Use simple English (no jargon)",
+        "Include examples",
+        "Add screenshots if possible",
+        "Assume user has basic command line knowledge"
+      ]
+    },
+
+    {
+      "id": "T009",
+      "title": "Test Everything",
+      "description": "Make sure it works on a fresh WSL installation",
+      "why_needed": "Catch problems before users do",
+      "priority": "HIGH",
+      "estimated_hours": 1,
+      "file": "N/A (testing)",
+      "dependencies": ["T006", "T007", "T008"],
+      
+      "testing_checklist": [
+        {
+          "test": "Fresh install test",
+          "steps": [
+            "1. Open new WSL terminal",
+            "2. cd /mnt/c/2025AIDEV/L8/R2-vs-Adjusted_R2",
+            "3. pip3 install -r requirements.txt",
+            "4. python3 main.py",
+            "5. Verify: graph appears, PNG saved, results printed"
+          ],
+          "expected": "Everything works, no errors"
+        },
+        {
+          "test": "Performance test",
+          "steps": [
+            "1. Run: time python3 main.py",
+            "2. Check execution time"
+          ],
+          "expected": "Completes in under 10 seconds"
+        },
+        {
+          "test": "Results validation",
+          "steps": [
+            "1. Run main.py",
+            "2. Check that green line > blue line",
+            "3. Check that red line < green line",
+            "4. Check that R² decreases as noise increases"
+          ],
+          "expected": "Results match expected pattern"
+        },
+        {
+          "test": "Error handling",
+          "steps": [
+            "1. Try running without matplotlib installed",
+            "2. Check error message is clear"
+          ],
+          "expected": "Clear error message, not cryptic crash"
+        }
+      ]
+    }
+  ],
+
+  "timeline": {
+    "total_hours": 13.25,
+    "breakdown": {
+      "T001_data_generation": "2 hours",
+      "T002_ols_regression": "3 hours",
+      "T003_experiment_runner": "2 hours",
+      "T004_visualization": "2 hours",
+      "T005_reporting": "1 hour",
+      "T006_main_file": "1 hour",
+      "T007_requirements": "0.25 hours",
+      "T008_readme": "1 hour",
+      "T009_testing": "1 hour"
+    },
+    "estimated_calendar_time": "2-3 days (working part-time)"
+  },
+
+  "success_definition": {
+    "must_have": [
+      "✓ Runs with single command: python3 main.py",
+      "✓ Completes in under 10 seconds",
+      "✓ Graph clearly shows R² vs Adjusted R² difference",
+      "✓ Console output is easy to understand",
+      "✓ No errors on fresh WSL installation"
+    ],
+    "nice_to_have": [
+      "Colored console output",
+      "Progress bar instead of text",
+      "Interactive graph with zoom",
+      "Export results to CSV"
+    ]
+  },
+
+  "common_mistakes_to_avoid": [
+    {
+      "mistake": "Using sklearn instead of manual math",
+      "why_bad": "Defeats the educational purpose - we want to see HOW it works",
+      "solution": "Implement OLS from scratch with numpy"
+    },
+    {
+      "mistake": "Slow code with loops",
+      "why_bad": "User has to wait, might think program froze",
+      "solution": "Use numpy vectorized operations (no for loops)"
+    },
+    {
+      "mistake": "Unclear variable names",
+      "why_bad": "Code is hard to understand later",
+      "solution": "Use meaningful names: n_samples not n, r2_base not r1"
+    },
+    {
+      "mistake": "No progress messages",
+      "why_bad": "User doesn't know if program is working or frozen",
+      "solution": "Print 'Running experiment 5/20...' etc."
+    },
+    {
+      "mistake": "Ugly graph with tiny fonts",
+      "why_bad": "Hard to see the key insight",
+      "solution": "Big fonts, clear colors, good legend"
+    }
+  ],
+
+  "wsl_specific_notes": {
+    "display_for_graphs": "Make sure DISPLAY is set (usually automatic in WSL2)",
+    "file_paths": "Use /mnt/c/ to access C: drive",
+    "python_command": "Use python3, not python (python might be Python 2.7)",
+    "pip_command": "Use pip3, not pip",
+    "performance": "WSL2 is fast, WSL1 is slower. If slow, upgrade to WSL2"
+  },
+
+  "final_deliverables": [
+    "main.py - The complete program (~500 lines)",
+    "requirements.txt - Package list (2 lines)",
+    "README.md - User guide (~100 lines)",
+    "r_squared_comparison.png - The output graph (auto-generated)"
+  ]
+}
